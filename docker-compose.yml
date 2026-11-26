@@ -1,0 +1,31 @@
+# Portainer stack for running the app behind Nginx Proxy Manager (NPM).
+#
+# The container joins NPM's Docker network and publishes no ports itself:
+# NPM reaches it by name. In NPM, add a Proxy Host with
+#   Forward Hostname / IP: epc-qr
+#   Forward Port:          8080
+#   Scheme:                http
+# and request a Let's Encrypt certificate on the SSL tab.
+#
+# NPM_NETWORK must be the name of the network NPM is on. Find it with
+#   docker network ls
+# (a compose-deployed NPM in a folder called "npm" gives "npm_default").
+services:
+  epc-qr:
+    image: ghcr.io/alecschmitzz/epc-qr-code-offline-generator:${TAG:-latest}
+    container_name: epc-qr
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
+    name: ${NPM_NETWORK:-npm_default}

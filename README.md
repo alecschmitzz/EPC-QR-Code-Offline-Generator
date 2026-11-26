@@ -78,6 +78,44 @@ Note: The app works entirely offline. You can keep and use it without internet c
   - Python: `python -m http.server 8080`
   - Node (npx): `npx serve .`
 
+## Docker (self-hosting)
+The app also ships as a small nginx image (non-root, port 8080, multi-arch
+amd64/arm64). GitHub Actions builds it ([.github/workflows/docker.yml](.github/workflows/docker.yml))
+and pushes it to the GitHub Container Registry:
+
+- `ghcr.io/<owner>/<repo>:latest`: every push to `main`
+- `ghcr.io/<owner>/<repo>:<version>`: every `v*` tag (e.g. `2026.09.05.1`)
+- `ghcr.io/<owner>/<repo>:sha-<short>`: every build, to pin an exact commit
+
+Run it locally:
+
+```sh
+docker build -t epc-qr .
+docker run --rm -p 8080:8080 epc-qr   # http://localhost:8080
+```
+
+### Portainer + Nginx Proxy Manager
+1. In Portainer: **Stacks → Add stack**, paste [docker-compose.yml](docker-compose.yml)
+   (or use *Repository* and point it at this repo).
+2. Under *Environment variables* set `NPM_NETWORK` to the Docker network Nginx Proxy
+   Manager runs on (`docker network ls`; often `npm_default`). Optionally set `TAG`
+   to a version instead of `latest`.
+3. Deploy. The container publishes no ports; NPM reaches it over that network.
+4. In Nginx Proxy Manager: **Hosts → Proxy Hosts → Add**, forward to hostname
+   `epc-qr`, port `8080`, scheme `http`. On the SSL tab request a Let's Encrypt
+   certificate and enable *Force SSL*.
+
+The image is private on GHCR until you make it public (repo → *Packages* →
+package settings → *Change visibility*), or add `ghcr.io` as a registry with a
+personal access token (`read:packages`) in Portainer.
+
+Updating: re-pull the image in Portainer (*Stack → Update the stack → Re-pull image*),
+or let Watchtower do it.
+
+The container also sends the Content-Security-Policy as a response header, which
+adds `frame-ancestors 'none'` (clickjacking protection) that the static GitHub
+Pages copy cannot have.
+
 ## GitHub Pages
 - Live site: https://quasistatic-setup.github.io/EPC-QR-Code-Offline-Generator/
 - In the repo UI: add the link under the “About” box → click the cog icon and set “Website” to the URL above. GitHub will then show a clickable link on the repo homepage.

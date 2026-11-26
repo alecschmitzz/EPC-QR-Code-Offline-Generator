@@ -1,0 +1,5 @@
+# Only index.html, assets/ and docker/ are copied into the image.
+*
+!index.html
+!assets/
+!docker/
